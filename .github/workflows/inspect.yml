@@ -12,18 +12,29 @@ jobs:
           echo "OO_PS4_TOOLCHAIN=$GITHUB_WORKSPACE/OpenOrbis/PS4Toolchain" >> $GITHUB_ENV
           chmod +x OpenOrbis/PS4Toolchain/bin/linux/*
           sudo dpkg -i OpenOrbis/PS4Toolchain/libssl1.1_*.deb || true
-      - name: Show Makefile
-        run: cat OpenOrbis/PS4Toolchain/samples/hello_world/Makefile
       - name: Build hello_world
         env:
           DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
         run: |
           cd OpenOrbis/PS4Toolchain/samples/hello_world
           make
+      - name: Build graphics
+        continue-on-error: true
+        env:
+          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
+        run: |
+          cd OpenOrbis/PS4Toolchain/samples/graphics
+          make
           find . -name "*.pkg"
-      - name: Upload pkg
+      - name: Upload hello_world pkg
         uses: actions/upload-artifact@v4
         with:
           name: hello-world-pkg
           path: OpenOrbis/PS4Toolchain/samples/hello_world/*.pkg
+          if-no-files-found: warn
+      - name: Upload graphics pkg
+        uses: actions/upload-artifact@v4
+        with:
+          name: graphics-pkg
+          path: OpenOrbis/PS4Toolchain/samples/graphics/*.pkg
           if-no-files-found: warn

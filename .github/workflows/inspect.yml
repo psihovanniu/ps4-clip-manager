@@ -1,0 +1,19 @@
+name: Inspect toolchain
+on: workflow_dispatch
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download OpenOrbis Toolchain
+        run: curl -sL https://github.com/illusion0001/OpenOrbis-PS4-Toolchain/releases/latest/download/toolchain.tar.gz | tar xz -C ./
+      - name: Show toolchain files
+        run: find OpenOrbis -maxdepth 4 | head -150
+      - name: Show makefiles and pkg tools
+        run: |
+          find OpenOrbis -iname "makefile*" | head -20
+          find OpenOrbis -iname "*pkgtool*" -o -iname "create-gp4*" -o -iname "create-fself*" | head -20
+      - name: Show first sample makefile
+        run: |
+          f=$(find OpenOrbis -iname "makefile" | head -1)
+          echo "FILE: $f"
+          head -100 "$f"

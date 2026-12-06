@@ -6,11 +6,9 @@ jobs:
     steps:
       - name: Download toolchain
         run: curl -sL https://github.com/illusion0001/OpenOrbis-PS4-Toolchain/releases/latest/download/toolchain.tar.gz | tar xz -C ./
-      - name: Font sample files
-        run: find OpenOrbis/PS4Toolchain/samples/font -type f | head -60
-      - name: graphics.h
-        run: cat OpenOrbis/PS4Toolchain/samples/_common/graphics.h
       - name: Font main.cpp
         run: cat OpenOrbis/PS4Toolchain/samples/font/font/main.cpp
-      - name: Font Makefile
-        run: cat OpenOrbis/PS4Toolchain/samples/font/Makefile
+      - name: Input main.cpp
+        run: cat OpenOrbis/PS4Toolchain/samples/input/input/main.cpp
+      - name: Input Makefile libs
+        run: grep -n "LIBS\|EXTRAFLAGS" OpenOrbis/PS4Toolchain/samples/input/Makefile

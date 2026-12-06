@@ -20,8 +20,12 @@ jobs:
           rm -rf $S/clipmgr/font $S/clipmgr/font.sln $S/clipmgr/screenshot.jpg
           mkdir $S/clipmgr/clipmgr
           cp src/main.cpp $S/clipmgr/clipmgr/main.cpp
+          if [ -f icon0.png ]; then cp icon0.png $S/clipmgr/sce_sys/icon0.png; fi
+          git clone --depth 1 https://github.com/bucanero/ps4-libjbc.git /tmp/jbc
+          cp /tmp/jbc/*.c /tmp/jbc/*.h $S/clipmgr/clipmgr/
           cp $(find $S/input -name 'controller.h') $S/clipmgr/clipmgr/
           cp $(find $S/input -name 'controller.cpp') $S/clipmgr/clipmgr/ || true
+          ls $S/clipmgr/clipmgr
           cd $S/clipmgr
           sed -i 's/^TITLE[[:space:]].*/TITLE       := PS4 Clip Manager/' Makefile
           sed -i 's/^TITLE_ID.*/TITLE_ID    := CLIP00001/' Makefile

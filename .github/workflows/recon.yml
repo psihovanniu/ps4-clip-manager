@@ -1,0 +1,16 @@
+name: Recon libjbc
+on: workflow_dispatch
+jobs:
+  recon:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Get libjbc
+        run: git clone --depth 1 https://github.com/bucanero/ps4-libjbc.git
+      - name: Files
+        run: find ps4-libjbc -type f -not -path '*/.git/*' | head -60
+      - name: README
+        run: cat ps4-libjbc/README.md
+      - name: Headers
+        run: find ps4-libjbc -name '*.h' -exec cat {} +
+      - name: Makefile
+        run: cat ps4-libjbc/Makefile

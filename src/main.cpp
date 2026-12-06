@@ -1,4 +1,4 @@
-// PS4 Clip Manager v0.1: list .mp4 clips from the system capture folder.
+// PS4 Clip Manager v0.2: sandbox escape (libjbc) + clip list
 #include <stdio.h>
 #include <string.h>
 #include <errno.h>
@@ -13,6 +13,7 @@
 #include "../../_common/graphics.h"
 #include "../../_common/log.h"
 #include "controller.h"
+#include "libjbc.h"
 
 #define FRAME_WIDTH 1920
 #define FRAME_HEIGHT 1080
@@ -35,8 +36,17 @@ struct Clip
 
 static std::vector<Clip> g_clips;
 static int g_scanErr = 0;
+static int g_jbGet = -99, g_jbJail = -99, g_jbSet = -99;
 
-// dir = .../NPXS20001/CUSA13893/149  ->  CUSA13893
+static void do_jailbreak()
+{
+    jbc_cred cred;
+    memset(&cred, 0, sizeof(cred));
+    g_jbGet = jbc_get_cred(&cred);
+    g_jbJail = jbc_jailbreak_cred(&cred);
+    g_jbSet = jbc_set_cred(&cred);
+}
+
 static std::string game_of(const std::string &dir)
 {
     size_t p1 = dir.find_last_of('/');
@@ -89,6 +99,8 @@ int main()
 {
     setvbuf(stdout, NULL, _IONBF, 0);
 
+    do_jailbreak();
+
     auto scene = new Scene2D(FRAME_WIDTH, FRAME_HEIGHT, FRAME_DEPTH);
     if (!scene->Init(0xC000000, 2))
     {
@@ -124,6 +136,7 @@ int main()
     int selIdx = 0, top = 0, frameID = 0;
     bool prevUp = false, prevDown = false;
     int holdUp = 0, holdDown = 0;
+    int dirty = 2;
     char line[256];
 
     for (;;)
@@ -145,42 +158,49 @@ int main()
         prevDown = down;
 
         int count = (int)g_clips.size();
-        if (count > 0)
+        if (count > 0 && move != 0)
         {
             selIdx += move;
             if (selIdx < 0) selIdx = 0;
             if (selIdx > count - 1) selIdx = count - 1;
             if (selIdx < top) top = selIdx;
             if (selIdx > top + VISIBLE_ROWS - 1) top = selIdx - VISIBLE_ROWS + 1;
+            dirty = 2;
         }
 
-        scene->FrameBufferFill(bg);
-        scene->DrawText((char *)"PS4 Clip Manager", fTitle, 100, 60, bg, fg);
-
-        if (g_scanErr)
-            snprintf(line, sizeof(line), "Cannot open %s (error %d)", CLIP_ROOT, g_scanErr);
-        else
-            snprintf(line, sizeof(line), "Clips found: %d", count);
-        scene->DrawText(line, fSmall, 100, 160, bg, dim);
-
-        for (int i = 0; i < VISIBLE_ROWS; i++)
+        if (dirty > 0)
         {
-            int idx = top + i;
-            if (idx >= count) break;
-            int y = LIST_TOP + i * ROW_H;
-            Color rowBg = bg;
-            if (idx == selIdx)
-            {
-                scene->DrawRectangle(80, y - 6, FRAME_WIDTH - 160, ROW_H - 4, sel);
-                rowBg = sel;
-            }
-            snprintf(line, sizeof(line), "%s    %s    %lld MB",
-                     g_clips[idx].game.c_str(), g_clips[idx].name.c_str(),
-                     g_clips[idx].size / 1048576);
-            scene->DrawText(line, fRow, 100, y, rowBg, fg);
-        }
+            scene->FrameBufferFill(bg);
+            scene->DrawText((char *)"PS4 Clip Manager", fTitle, 100, 60, bg, fg);
 
-        scene->DrawText((char *)"Up / Down: select clip", fSmall, 100, 980, bg, dim);
+            if (g_scanErr)
+                snprintf(line, sizeof(line), "Cannot open %s (error %d)", CLIP_ROOT, g_scanErr);
+            else
+                snprintf(line, sizeof(line), "Clips found: %d", count);
+            scene->DrawText(line, fSmall, 100, 160, bg, dim);
+
+            for (int i = 0; i < VISIBLE_ROWS; i++)
+            {
+                int idx = top + i;
+                if (idx >= count) break;
+                int y = LIST_TOP + i * ROW_H;
+                Color rowBg = bg;
+                if (idx == selIdx)
+                {
+                    scene->DrawRectangle(80, y - 6, FRAME_WIDTH - 160, ROW_H - 4, sel);
+                    rowBg = sel;
+                }
+                snprintf(line, sizeof(line), "%s    %s    %lld MB",
+                         g_clips[idx].game.c_str(), g_clips[idx].name.c_str(),
+                         g_clips[idx].size / 1048576);
+                scene->DrawText(line, fRow, 100, y, rowBg, fg);
+            }
+
+            scene->DrawText((char *)"Up / Down: select clip", fSmall, 100, 940, bg, dim);
+            snprintf(line, sizeof(line), "jailbreak codes: get=%d jail=%d set=%d", g_jbGet, g_jbJail, g_jbSet);
+            scene->DrawText(line, fSmall, 100, 990, bg, dim);
+            dirty--;
+        }
 
         scene->SubmitFlip(frameID);
         scene->FrameWait(frameID);

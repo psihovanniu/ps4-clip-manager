@@ -4,11 +4,39 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y llvm lld clang
       - name: Download toolchain
-        run: curl -sL https://github.com/illusion0001/OpenOrbis-PS4-Toolchain/releases/latest/download/toolchain.tar.gz | tar xz -C ./
-      - name: Font main.cpp
-        run: cat OpenOrbis/PS4Toolchain/samples/font/font/main.cpp
-      - name: Input main.cpp
-        run: cat OpenOrbis/PS4Toolchain/samples/input/input/main.cpp
-      - name: Input Makefile libs
-        run: grep -n "LIBS\|EXTRAFLAGS" OpenOrbis/PS4Toolchain/samples/input/Makefile
+        run: |
+          curl -sL https://github.com/illusion0001/OpenOrbis-PS4-Toolchain/releases/latest/download/toolchain.tar.gz | tar xz -C ./
+          echo "OO_PS4_TOOLCHAIN=$GITHUB_WORKSPACE/OpenOrbis/PS4Toolchain" >> $GITHUB_ENV
+          chmod +x OpenOrbis/PS4Toolchain/bin/linux/*
+          sudo dpkg -i OpenOrbis/PS4Toolchain/libssl1.1_*.deb || true
+      - name: Prepare project
+        run: |
+          S=OpenOrbis/PS4Toolchain/samples
+          cp -r $S/font $S/clipmgr
+          rm -rf $S/clipmgr/font $S/clipmgr/font.sln $S/clipmgr/screenshot.jpg
+          mkdir $S/clipmgr/clipmgr
+          cp src/main.cpp $S/clipmgr/clipmgr/main.cpp
+          cp $(find $S/input -name 'controller.h') $S/clipmgr/clipmgr/
+          cp $(find $S/input -name 'controller.cpp') $S/clipmgr/clipmgr/ || true
+          cd $S/clipmgr
+          sed -i 's/^TITLE[[:space:]].*/TITLE       := PS4 Clip Manager/' Makefile
+          sed -i 's/^TITLE_ID.*/TITLE_ID    := CLIP00001/' Makefile
+          sed -i 's/^CONTENT_ID.*/CONTENT_ID  := IV0000-CLIP00001_00-CLIPMANAGER00000/' Makefile
+          sed -i 's/^LIBS.*/LIBS        := -lc -lkernel -lc++ -lSceVideoOut -lSceSysmodule -lSceFreeType -lScePad -lSceUserService/' Makefile
+      - name: Build
+        env:
+          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
+        run: |
+          cd OpenOrbis/PS4Toolchain/samples/clipmgr
+          make
+          find . -name "*.pkg"
+      - name: Upload pkg
+        uses: actions/upload-artifact@v4
+        with:
+          name: clip-manager-pkg
+          path: OpenOrbis/PS4Toolchain/samples/clipmgr/*.pkg
+          if-no-files-found: warn

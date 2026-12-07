@@ -99,8 +99,6 @@ int main()
 {
     setvbuf(stdout, NULL, _IONBF, 0);
 
-    do_jailbreak();
-
     auto scene = new Scene2D(FRAME_WIDTH, FRAME_HEIGHT, FRAME_DEPTH);
     if (!scene->Init(0xC000000, 2))
     {
